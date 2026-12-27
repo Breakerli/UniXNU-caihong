@@ -683,8 +683,7 @@ if direct_ufs:
         wifi_module = device / "sources/UniXNU-sheng/drivers/Ath12kWifi"
         compose(device, wifi_inputs)
         flags += ["-DXNU_PAD_WIFI_STACK=1", "-I", str(wifi_package), "-I", str(wifi_module / "include")]
-    smmu_pr6 = device / ".cache/pad-metal-linux/opd2404-smmu4k-pr6"
-    smmu_dir = smmu_pr6 if (smmu_pr6 / "ArmSmmu4KLive.h").exists() else device / "sources/UniXNU/kits/ArmSmmu4K"
+    smmu_dir = device / "sources/UniXNU/kits/ArmSmmu4K"
     if os.environ.get("UNIXNU_PAD_A750_GMU_DMA") == "1":
         upstream = device / "sources/UniXNU"
         flags += ["-DXNU_PAD_A750_GMU_DMA=1", "-I", str(smmu_dir)]
