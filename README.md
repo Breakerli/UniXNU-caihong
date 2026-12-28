@@ -59,7 +59,7 @@
 - [drivers/PadNativeMetal/](drivers/PadNativeMetal/)：零 Vulkan 原生 Adreno 750 Metal V2 前端插件（独立只读 GPU addon 挂载加载；开发期也可从独立 `NativeMetal` 源码树构建）。
 - [scripts/](scripts/)、[toolchain/](toolchain/)、[tools/](tools/)：Linux 跨平台 arm64e 内核/驱动构建脚本、预链接工具（`tools/xnuprelink/`）、实机性能/流畅度/WebKit/DPU 验收工具（`tools/PadDesktopAnimAudit.m`、`tools/PadFsProbe.m`、`tools/PadWebBench.m`、`tools/PadDisplayBench.m`）以及双模启动打包与远端部署脚本（`build_pad_storage_kernel.py`、`build_pad_native_metal_r3.py`、`stage_pad_dualmode.py`、`pad_remote_boot.py`）。
 - [docs/](docs/)：实机调试、DPU 演进与验收手册，包含 [GPU 与性能验收标准](docs/gpu-acceptance-criteria.md)、[内屏与 NativeMetal 实机记录](docs/caihong-dpu.md)、[USB 有线调试与实机排查手册](docs/usb-and-device-debugging.md) 与 [无线调试与双系统远程重启排查手册](docs/wireless-debugging.md)。
-- 许可证见 [LICENSE](LICENSE)。
+- 许可证见 [LICENSE](LICENSE)（**源码可见协议 `NC-NR-MITNC-1.0`：仅限个人非商业学习与测试，禁止商用、禁止分发/再发布、禁止 Anthropic / Claude 及相关抓取/训练/服务使用**）及 [LICENSES/](LICENSES/)（保留上游 `UniXNU` `BSD-2-Clause-Patent` 原许可声明）。各源码文件保留其 SPDX 标记。
 
 完整重建需要匹配的 Linux arm64e 工具链、上游 UniXNU 源码以及自行准备的 Apple 系统输入与本机厂商固件。Apple 系统镜像、XNU 原厂源码、编译产物、本地构建记录（`evidence/`）、固件二进制与设备私有密钥均保存在 Git 之外（见 [.gitignore](.gitignore)）。
 
