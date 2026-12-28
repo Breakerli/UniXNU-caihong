@@ -190,16 +190,15 @@ void msiProgramAndAttach() {
 }
 
 void maybeActivateMsiMode() {
+    if (gMsiAttached || !gMsiLineAttached || gMsiStorm) return;
     const uint32_t msiNow = __atomic_load_n(&gMsiCount, __ATOMIC_ACQUIRE);
-    const bool missionMode = !bootRegs || bootRegs[(bhiOffset + 0x28) / 4] == 2u;
-    if (!gMsiAttached && gMsiLineAttached && !gMsiStorm && missionMode &&
-        msiNow - gMsiResumeCount >= 4u) {
-        gMsiAttached = true;
-        nw_wifi_irq_mode(1);
-        native_wifi_logf(6, "wifi: DWC iMSI SPI %u active (count=%u bits=0x%x)",
-                         kMsiSpi, msiNow,
-                         __atomic_load_n(&gMsiBits, __ATOMIC_RELAXED));
-    }
+    if (msiNow - gMsiResumeCount < 4u) return;
+    if (bootRegs && bootRegs[(bhiOffset + 0x28) / 4] != 2u) return;
+    gMsiAttached = true;
+    nw_wifi_irq_mode(1);
+    native_wifi_logf(6, "wifi: DWC iMSI SPI %u active (count=%u bits=0x%x)",
+                     kMsiSpi, msiNow,
+                     __atomic_load_n(&gMsiBits, __ATOMIC_RELAXED));
 }
 }
 extern "C" void opd2404_wifi_dhcp(bool out, unsigned type, bool hasAddress) {
@@ -493,17 +492,17 @@ extern "C" void opd2404_wifi_start() {
     unsigned stallStage = 0;
     uint64_t stallDeadline = 0;
     int prevResult = 0;
-    gLastObservedEe = bootRegs[(bhiOffset + 0x28) / 4];
+    gLastObservedEe = bootRegs ? bootRegs[(bhiOffset + 0x28) / 4] : 2u;
     gMsiResumeCount = __atomic_load_n(&gMsiCount, __ATOMIC_ACQUIRE);
     msiProgramAndAttach();
     auto checkRuntimeEe = [&]() {
+        if (!bootRegs) return;
         const uint32_t curEe = bootRegs[(bhiOffset + 0x28) / 4];
         if (curEe != 2u) {
             if (gMsiAttached) {
                 gMsiAttached = false;
                 nw_wifi_irq_mode(0);
                 gMsiResumeCount = __atomic_load_n(&gMsiCount, __ATOMIC_ACQUIRE);
-                msiProgramAndAttach();
             }
             if (curEe != gLastObservedEe) {
                 IOLog("OPD2404 ath12k: runtime ee transition %x -> %x (bhi=%08x err=%08x dbg=%08x %08x %08x arena=%zuK/%u/%u)\n",
@@ -525,14 +524,21 @@ extern "C" void opd2404_wifi_start() {
         }
     };
     for (;;) {
-        checkRuntimeEe();
+        bool checkedEe = false;
+        if (gLastObservedEe != 2u || !gMsiAttached) {
+            checkRuntimeEe();
+            checkedEe = true;
+        }
         maybeActivateMsiMode();
         const int busy = nw_wifi_step();
         if (published) {
             const uint64_t nowSnap = pNow();
             if (nowSnap >= nextDpSnap) {
                 nextDpSnap = nowSnap + 500;
-                checkRuntimeEe();
+                if (!checkedEe) {
+                    checkRuntimeEe();
+                    checkedEe = true;
+                }
                 snapshotDpState();
                 nw_wifi_status st{}; nw_wifi_status_get(&st);
                 if (st.result != 0 && st.result != prevResult && !dpFailDump[0]) {
@@ -598,6 +604,7 @@ extern "C" void opd2404_wifi_start() {
             quietSince = 0;
             thread_yield_to_preemption();
         } else {
+            if (!checkedEe) checkRuntimeEe();
             nw_wifi_status station{};
             if (published) nw_wifi_status_get(&station);
             const bool idle = published && (station.state == NW_STA_IDLE || station.state == NW_STA_OFF);
