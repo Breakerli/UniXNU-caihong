@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "sources/UniXNU/scripts"))
 from unixnu import cli, userdata
 from unixnu.config import Context
+from pad_adt_identity import bound_adb_serial
 
 
 args = cli.parser().parse_args(["userdata", "-D", str(ROOT), "--os", "macos-27"])
@@ -33,7 +34,7 @@ with tempfile.TemporaryDirectory(dir=storage, prefix=".userdata-build-") as dire
     target = destination / image.name
     # A generic unbound flash command is not an executable installation plan.
     result.pop("flash_command", None)
-    result.update(image=str(target.relative_to(ROOT)), device="OPD2404", adb_serial="00000000",
+    result.update(image=str(target.relative_to(ROOT)), device="OPD2404", adb_serial=bound_adb_serial(),
                   installation_authorized=False, device_writes_performed=False,
                   fastboot_serial_verified=False, android_userdata_preserved_so_far=True,
                   installation_effect="Writing this image to userdata would replace Android userdata.")

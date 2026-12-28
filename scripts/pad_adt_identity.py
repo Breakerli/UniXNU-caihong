@@ -4,10 +4,11 @@
 AppleARMPlatform / macOS 27.3 reads root-node ``serial-number`` as a
 NUL-terminated ASCII C-string and publishes it as IOPlatformSerialNumber.
 We derive that string strictly from the bound tablet's genuine hardware serial
-in device.json ("OPD" + uppercase 8-char adb_serial -> "OPD00000000"), never
+in device.json ("OPD" + uppercase 8-char adb_serial -> e.g. "OPD01234567"), never
 fabricating an Apple factory serial.
 """
 import json
+import os
 import re
 import struct
 from pathlib import Path
@@ -15,9 +16,25 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def bound_adb_serial(device_path=ROOT / "device.json"):
+    env_serial = (os.environ.get("OPD2404_SERIAL") or os.environ.get("ANDROID_SERIAL") or "").strip()
+    if env_serial:
+        return env_serial
+    path = Path(device_path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Missing {path}. Copy device.json.example to device.json (or set OPD2404_SERIAL) "
+            "with your OPD2404 ADB serial."
+        )
+    info = json.loads(path.read_bytes())
+    raw = str(info.get("adb_serial", "")).strip()
+    if not raw or raw.startswith("REPLACE_"):
+        raise ValueError(f"Set a valid adb_serial in {path} (or OPD2404_SERIAL)")
+    return raw
+
+
 def bound_board_serial(device_path=ROOT / "device.json"):
-    info = json.loads(Path(device_path).read_bytes())
-    raw = str(info["adb_serial"]).strip().upper()
+    raw = bound_adb_serial(device_path).upper()
     if not re.fullmatch(r"[0-9A-F]{8}", raw):
         raise ValueError(f"Unexpected bound hardware serial {raw!r}")
     return f"OPD{raw}"

@@ -228,7 +228,8 @@ def main():
         source[name] = data
 
     board = json.loads((ROOT / "evidence/a750-platform-inputs.json").read_text())
-    if (board["serial"], board["chip_id"]) != ("00000000", "0x43051401"):
+    from pad_adt_identity import bound_adb_serial
+    if (board["serial"], board["chip_id"]) != (bound_adb_serial(), "0x43051401"):
         raise SystemExit("The GMU profile requires the captured OPD2404 A750 revision")
     firmware = board["assets"]["gmu_gen70900.bin"]
     path = ROOT / firmware["path"]

@@ -24,10 +24,10 @@ from unixnu import cli, devicetree, payload as unixnu_payload
 from unixnu.config import Context
 from build_pad_storage_payload import inspect_native_bootstrap, write_ufs_fat
 from build_pad_bluetooth import add_bluetooth_properties
-from pad_adt_identity import add_board_serial_number, add_board_soc_name, add_board_syscfg_v2
+from pad_adt_identity import add_board_serial_number, add_board_soc_name, add_board_syscfg_v2, bound_adb_serial
 from prepare_pad_touch_inputs import probe_firmware
 
-UNIQUE_CHIP_ID = "0000000000000000"
+UNIQUE_CHIP_ID = os.environ.get("OPD2404_UNIQUE_CHIP_ID") or f"00000000{bound_adb_serial().lower()}"
 EPOCH = 315532800
 
 

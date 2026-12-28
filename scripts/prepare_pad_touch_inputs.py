@@ -108,8 +108,10 @@ def describe(props):
 
 
 def main():
+    from pad_adt_identity import bound_adb_serial
+    serial = bound_adb_serial()
     capture = json.loads((ROOT / "evidence/root-access.json").read_text())
-    if capture["adb_serial"] != "00000000" or capture["device"] != "OPD2404":
+    if capture["adb_serial"] != serial or capture["device"] != "OPD2404":
         raise SystemExit("Capture belongs to another device")
     source = capture["captures"]["stock-fdt"]
     live = (ROOT / source["file"]).read_bytes()
@@ -179,7 +181,7 @@ def main():
         "max_contacts": cells(touch["touchpanel,max-num-support"])[0],
     }
     report = {
-        "device": "OPD2404", "adb_serial": "00000000", "source": source["file"],
+        "device": "OPD2404", "adb_serial": serial, "source": source["file"],
         "source_sha256": digest(live), "composed_sha256": digest(composed),
         "touch_path": path, "facts": facts, "pin_states": pin_roots,
         "nodes": {p: describe(props) for p, props in selected.items()},

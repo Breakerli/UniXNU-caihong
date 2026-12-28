@@ -141,8 +141,9 @@ def match_android_gpu_levels(tables):
 
 
 def main():
+    from pad_adt_identity import bound_adb_serial
     capture = json.loads((ROOT / "evidence/root-access.json").read_text())
-    if capture["device"] != "OPD2404" or capture["adb_serial"] != "00000000":
+    if capture["device"] != "OPD2404" or capture["adb_serial"] != bound_adb_serial():
         raise ValueError("FDT capture belongs to another tablet")
     original = capture["captures"]["stock-fdt"]
     fdt = (ROOT / original["file"]).read_bytes()

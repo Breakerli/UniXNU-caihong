@@ -14,10 +14,13 @@ import sys
 import time
 import uuid
 
-SERIAL = "00000000"
 MODEL = "OPD2404"
-PAD_ROOT = Path("/root/unixnuPad")
+PAD_ROOT = Path(__file__).resolve().parents[2]
 IPADOS_ROOT = PAD_ROOT / "ipados27"
+sys.path.insert(0, str(PAD_ROOT / "scripts"))
+from pad_adt_identity import bound_adb_serial
+
+SERIAL = bound_adb_serial()
 LAUNCHER_IMG = PAD_ROOT / "out/remote-boot/launcher-v2.img"
 LAUNCHER_SHA256 = "5f5ee37c4689cb8b9bbf1ccc2ed0c497b6a69817196f799c061313c409e9285e"
 REMOTE_BASE = "/data/adb/caihong-remote-boot"

@@ -1,13 +1,70 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <IOKit/pwr_mgt/IOPMPowerSource.h>
+#include <IOKit/IODeviceTreeSupport.h>
 #include <IOKit/IOPlatformExpert.h>
 #include <libkern/c++/OSBoolean.h>
+#include <libkern/c++/OSData.h>
 #include <libkern/c++/OSDictionary.h>
 #include <libkern/c++/OSNumber.h>
 #include <libkern/c++/OSString.h>
 #include <libkern/c++/OSSymbol.h>
 #include <mach/kmod.h>
+#include <string.h>
 #include "PadBattery.h"
+
+namespace {
+const char *padBatterySerial() {
+    static char sSerial[24];
+    static bool sResolved = false;
+    if (sResolved) return sSerial;
+    strlcpy(sSerial, "OPD2404BAT0", sizeof(sSerial));
+    if (IORegistryEntry *root = IORegistryEntry::fromPath("/", gIODTPlane)) {
+        if (OSObject *prop = root->copyProperty("serial-number")) {
+            if (auto *str = OSDynamicCast(OSString, prop)) {
+                if (str->getLength() > 0)
+                    strlcpy(sSerial, str->getCStringNoCopy(), sizeof(sSerial));
+            } else if (auto *data = OSDynamicCast(OSData, prop)) {
+                const unsigned len = data->getLength();
+                const char *bytes = static_cast<const char *>(data->getBytesNoCopy());
+                if (bytes && len > 0) {
+                    size_t n = len < sizeof(sSerial) - 1 ? len : sizeof(sSerial) - 1;
+                    while (n > 0 && bytes[n - 1] == '\0') --n;
+                    if (n > 0) {
+                        memcpy(sSerial, bytes, n);
+                        sSerial[n] = '\0';
+                    }
+                }
+            }
+            prop->release();
+        }
+        root->release();
+    }
+    if (strcmp(sSerial, "OPD2404BAT0") == 0) {
+        if (IORegistryEntry *chosen = IORegistryEntry::fromPath("/chosen", gIODTPlane)) {
+            if (OSObject *prop = chosen->copyProperty("unique-chip-id")) {
+                if (auto *id = OSDynamicCast(OSData, prop)) {
+                    uint64_t seed = 0;
+                    if (id->getLength() >= sizeof(seed)) {
+                        memcpy(&seed, id->getBytesNoCopy(), sizeof(seed));
+                        if (seed) {
+                            static const char kHex[] = "0123456789ABCDEF";
+                            uint32_t low = static_cast<uint32_t>(seed & 0xffffffffULL);
+                            sSerial[0] = 'O'; sSerial[1] = 'P'; sSerial[2] = 'D';
+                            for (int i = 0; i < 8; ++i)
+                                sSerial[3 + i] = kHex[(low >> (28 - i * 4)) & 0xf];
+                            sSerial[11] = '\0';
+                        }
+                    }
+                }
+                prop->release();
+            }
+            chosen->release();
+        }
+    }
+    sResolved = true;
+    return sSerial;
+}
+} // namespace
 
 class AppleSmartBatteryPack : public IOService {
     OSDeclareDefaultStructors(AppleSmartBatteryPack)
@@ -29,8 +86,9 @@ public:
         setProperty("PackIndex", 0ULL, 32);
         setProperty("PackID", 0ULL, 32);
         setProperty("BankCount", 0ULL, 32);
-        setProperty("Serial", "OPD00000000");
-        setProperty("BatterySerialNumber", "OPD00000000");
+        const char *serial = padBatterySerial();
+        setProperty("Serial", serial);
+        setProperty("BatterySerialNumber", serial);
         setProperty("CurrentCapacity", cap, 32);
         setProperty("MaxCapacity", 100ULL, 32);
         setProperty("RemainingCapacity", rawCap, 32);
@@ -49,7 +107,7 @@ public:
             auto putU32 = [&](const char *k, uint32_t val) {
                 if (OSNumber *n = OSNumber::withNumber(val, 32)) { bd->setObject(k, n); n->release(); }
             };
-            if (OSString *s = OSString::withCString("OPD00000000")) { bd->setObject("Serial", s); s->release(); }
+            if (OSString *s = OSString::withCString(serial)) { bd->setObject("Serial", s); s->release(); }
             putU32("CycleCount", 0);
             putU32("DesignCapacity", designCap);
             putU32("AppleRawMaxCapacity", fullCap);
@@ -135,13 +193,14 @@ public:
         if (valid & (1u << UsbLimit)) setExternalChargeCapable(online && v[UsbLimit] > 0);
         number("CycleCount", 0);
         number("BatteryPackCount", 1);
-        string("Serial", "OPD00000000");
-        string("BatterySerialNumber", "OPD00000000");
+        const char *serial = padBatterySerial();
+        string("Serial", serial);
+        string("BatterySerialNumber", serial);
         if (OSDictionary *bd = OSDictionary::withCapacity(8)) {
             auto putU32 = [&](const char *k, uint32_t val) {
                 if (OSNumber *n = OSNumber::withNumber(val, 32)) { bd->setObject(k, n); n->release(); }
             };
-            if (OSString *s = OSString::withCString("OPD00000000")) { bd->setObject("Serial", s); s->release(); }
+            if (OSString *s = OSString::withCString(serial)) { bd->setObject("Serial", s); s->release(); }
             putU32("CycleCount", 0);
             if (designCap) putU32("DesignCapacity", designCap);
             if (fullCap) {

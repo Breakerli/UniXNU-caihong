@@ -55,8 +55,9 @@ def board_recovery_script():
 
 class PadRecoveryADB(ADB):
     def __init__(self):
+        from pad_adt_identity import bound_adb_serial
         self.executable = 'adb'
-        self.serial = '00000000'
+        self.serial = bound_adb_serial()
 
 
 class PadSplitPlan(GPT):
@@ -166,7 +167,7 @@ def main():
         return
     binding = json.loads((ROOT / 'device.json').read_text())
     plan = json.loads((ROOT / 'evidence/ufs-100g-plan.json').read_text())
-    require(plan['serial'] == binding['adb_serial'] == '00000000'
+    require(plan['serial'] == binding['adb_serial']
             and plan['device'] == binding['label'] == 'OPD2404', 'wrong tablet or partition plan')
     require(plan['device_node'] == '/dev/block/sda' and plan['logical_block_bytes'] == 4096
             and plan['lun'] == 0, 'wrong UFS geometry')

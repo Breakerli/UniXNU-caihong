@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import ipaddress
+import os
 import re
 from pathlib import Path
 import shlex
@@ -17,7 +18,7 @@ from run_pad_firmware_probe import FASTBOOT_DISCOVERY_SECONDS, USB, USB_ROUTE, u
 
 DEVICE = read_json(ROOT / 'device.json')
 SERIAL = DEVICE['adb_serial']
-GUID = 'adb-00000000-000000'
+GUID = (os.environ.get('OPD2404_ADB_TLS_GUID') or DEVICE.get('adb_tls_guid') or '').strip()
 BASE = '/data/adb/caihong-remote-boot'
 
 
@@ -64,12 +65,13 @@ def temporary_usb_boot(expected=None):
 
 
 def bound(command):
-    return root_command(f'[ "$(getprop ro.serialno):$(getprop ro.product.model)" = "{SERIAL}:{DEVICE["label"]}" ]; ' + command)
+    return root_command(f'[ "$(getprop ro.serialno):$(getprop ro.product.model)" = "{SERIAL}:{DEVICE["label"]}" ]; OPD2404_SERIAL={shlex.quote(SERIAL)} ' + command)
 
 
 def connect(host, port):
     ip = ipaddress.IPv4Address(host)
     if not port:
+        require(bool(GUID), 'set adb_tls_guid in device.json (or OPD2404_ADB_TLS_GUID) or specify --port')
         service = GUID + '._adb-tls-connect._tcp.local.'
         reply = subprocess.check_output(['dig', '@' + str(ip), '-p', '5353', service, 'SRV',
                                          '+short', '+noedns', '+norecurse', '+tries=2', '+time=2'], text=True)

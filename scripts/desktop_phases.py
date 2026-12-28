@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from pad_adt_identity import bound_adb_serial
 from read_pad_boot_trace import desktop_charging_intervals
 
 
@@ -21,7 +22,8 @@ def phase_report(run):
     app = json.loads((run / "data-observation.json").read_text())
     written = json.loads((run / "boot-update.json").read_text())
     payload = json.loads((run / "payload-build.json").read_text())
-    if (any(item["serial"] != "00000000" for item in (boot, app, written))
+    serial = bound_adb_serial()
+    if (any(item["serial"] != serial for item in (boot, app, written))
             or not written["readback_verified"] or written["target"] != "/dev/block/sda15"
             or written["sha256"] != payload["payload"]["payload_sha256"]
             or boot["kernel_sha256"] != written["kernel_sha256"]

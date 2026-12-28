@@ -16,8 +16,9 @@ BASE = ROOT / 'out/first-device-boot/opd2404-wifi-display-performance'
 CONTROL = BASE / 'wifi-connected-window'
 sys.path.insert(0, str(BASE / 'gpu-fence-corewlan-join'))
 import local_ap as ap
+from pad_adt_identity import bound_adb_serial
 
-SERIAL = '00000000'
+SERIAL = bound_adb_serial()
 
 
 def read(path):

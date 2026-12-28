@@ -11,10 +11,11 @@ from prepare_pad_touch_inputs import ROOT, cells, digest, tree
 
 
 def stage(output, source):
+    from pad_adt_identity import bound_adb_serial
     inputs = json.loads((ROOT / "evidence/root-access.json").read_bytes())
     live = inputs["captures"]["stock-fdt"]
     fdt = (ROOT / live["file"]).read_bytes()
-    if inputs["adb_serial"] != "00000000" or inputs["device"] != "OPD2404" or digest(fdt) != live["sha256"]:
+    if inputs["adb_serial"] != bound_adb_serial() or inputs["device"] != "OPD2404" or digest(fdt) != live["sha256"]:
         raise ValueError("Unexpected board FDT")
     nodes = tree(fdt)
     phandles = {cells(props["phandle"])[0]: path for path, props in nodes.items() if "phandle" in props}

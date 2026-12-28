@@ -11,12 +11,16 @@ import struct
 import subprocess
 import sys
 
-SERIAL = "00000000"
 MODEL = "OPD2404"
 MIB = 1 << 20
 SECTOR = 4096
 
-IPADOS_ROOT = Path("/root/unixnuPad/ipados27")
+PAD_ROOT = Path(__file__).resolve().parents[2]
+IPADOS_ROOT = PAD_ROOT / "ipados27"
+sys.path.insert(0, str(PAD_ROOT / "scripts"))
+from pad_adt_identity import bound_adb_serial
+
+SERIAL = bound_adb_serial()
 LAYOUT_JSON = IPADOS_ROOT / "evidence/storage-layout.json"
 IPSW_JSON = IPADOS_ROOT / "evidence/ipados27-ipsw-inputs.json"
 POLICY_JSON = IPADOS_ROOT / "evidence/ipados27-root-policies.json"

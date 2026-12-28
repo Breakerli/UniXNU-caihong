@@ -12,7 +12,8 @@ fail() { echo "caihong: $*" >&2; exit 1; }
 digest() { sha256sum "$1" | cut -d ' ' -f 1; }
 verified() { [ "$(digest "$1")" = "$2" ] || fail "SHA-256 mismatch on $1"; }
 
-[ "$(getprop ro.serialno)" = 00000000 ] && [ "$(getprop ro.product.model)" = OPD2404 ] || fail 'wrong tablet'
+[ -z "${OPD2404_SERIAL:-}" ] || [ "$(getprop ro.serialno)" = "$OPD2404_SERIAL" ] || fail 'wrong tablet serial'
+[ "$(getprop ro.product.model)" = OPD2404 ] || fail 'wrong tablet'
 [ "$(getprop ro.boot.slot_suffix)" = _a ] && [ "$(getprop ro.boot.flash.locked)" = 0 ] || fail 'stock unlocked slot A required'
 [ "$(readlink -f /dev/block/by-name/recovery_a)" = "$recovery" ] && [ "$(blockdev --getsize64 "$recovery")" = 104857600 ] &&
     [ "$(cat /sys/class/block/sde28/start)" = 3003440 ] || fail 'wrong recovery geometry'
