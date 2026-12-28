@@ -1333,7 +1333,7 @@ ReportGop (EFI_EVENT Event, VOID *Context)
   EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *Info;
   EFI_STATUS Status;
 
-#if PAD_PROBE_HANDOFF_WATCHDOG == 1
+#if PAD_PROBE_HANDOFF_WATCHDOG == 1 && !PAD_MULTIBOOT
   // UFS payload loading continues after ReadyToBoot. Refresh before it starts.
   BOOLEAN Refreshed = RefreshWatchdog ();
   DEBUG ((DEBUG_WARN, "OPD2404-PROBE: ReadyToBoot watchdog refresh %a\n",
@@ -1452,6 +1452,7 @@ typedef enum {
   PadGptVerified
 } PAD_GPT_RESULT;
 
+#if !PAD_MULTIBOOT
 STATIC UINTN
 ReadUfsGpt (VOID)
 {
@@ -1525,6 +1526,7 @@ ReadUfsGpt (VOID)
   gBS->FreePool (Handles);
   return State;
 }
+#endif
 
 #if PAD_PROBE_UFS_FAT
 // Keep this group in sync with the board's DarwinBoot handoff patch.
@@ -1631,7 +1633,8 @@ ReadPadUfsBoot (VOID)
     if (ReadFilePrefix (Root, L"\\EFI\\UniXNU\\unixnu.toml", Config, sizeof (Config)) &&
         CompareMem (Config, "version ", sizeof (Config)) == 0) {
       State = 4;
-      if (ReadFilePrefix (Root, L"\\EFI\\UniXNU\\Payloads\\kernel.macho", Mach, sizeof (Mach)) &&
+      if ((ReadFilePrefix (Root, L"\\EFI\\UniXNU\\Payloads\\kernel.macho", Mach, sizeof (Mach)) ||
+           ReadFilePrefix (Root, L"\\EFI\\UniXNU\\Payloads\\macos\\kernel.macho", Mach, sizeof (Mach))) &&
           Mach[0] == 0xfeedfacf && Mach[1] == 0x0100000c && (Mach[2] & 0xffffff) == 2 && Mach[3] == 0xc) {
         State = 5;
       }
@@ -1896,6 +1899,7 @@ ProbePublishedUfs (EFI_EVENT Event, VOID *Context)
 #endif
 #endif
 
+#if !PAD_MULTIBOOT
 STATIC VOID EFIAPI
 ProbeDeadline (EFI_EVENT Event, VOID *Context)
 {
@@ -1958,6 +1962,7 @@ ProbeDeadline (EFI_EVENT Event, VOID *Context)
   RequestPsciReset ();
   gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
 }
+#endif
 
 STATIC VOID EFIAPI
 ProbeExitBootServices (EFI_EVENT Event, VOID *Context)
@@ -1975,9 +1980,11 @@ ProbeExitBootServices (EFI_EVENT Event, VOID *Context)
     }
   }
 #endif
-  gBS->SetTimer (mDeadline, TimerCancel, 0);
-  gBS->CloseEvent (mDeadline);
-  mDeadline = NULL;
+  if (mDeadline != NULL) {
+    gBS->SetTimer (mDeadline, TimerCancel, 0);
+    gBS->CloseEvent (mDeadline);
+    mDeadline = NULL;
+  }
 }
 
 EFI_STATUS EFIAPI
@@ -1993,28 +2000,38 @@ PadProbeResetEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     return Status;
   }
 
+#if !PAD_MULTIBOOT
   Status = gBS->CreateEvent (EVT_TIMER | EVT_NOTIFY_SIGNAL, TPL_CALLBACK,
                             ProbeDeadline, NULL, &mDeadline);
   if (EFI_ERROR (Status)) {
     return Status;
   }
+#endif
 
   Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_NOTIFY,
                              ProbeExitBootServices, NULL,
                              &gEfiEventExitBootServicesGuid, &ExitEvent);
   if (EFI_ERROR (Status)) {
-    gBS->CloseEvent (mDeadline);
+    if (mDeadline != NULL) {
+      gBS->CloseEvent (mDeadline);
+      mDeadline = NULL;
+    }
     return Status;
   }
 
+#if !PAD_MULTIBOOT
   Status = gBS->SetTimer (mDeadline, TimerRelative, PAD_DEADLINE_SECONDS * 10000000ULL);
   if (EFI_ERROR (Status)) {
     gBS->CloseEvent (ExitEvent);
     gBS->CloseEvent (mDeadline);
+    mDeadline = NULL;
     return Status;
   }
 
   DEBUG ((DEBUG_WARN, "OPD2404-PROBE: firmware cold-reset deadline armed for %u seconds\n", PAD_DEADLINE_SECONDS));
+#else
+  DEBUG ((DEBUG_WARN, "OPD2404-MULTIBOOT: menu deadline and early DXE watchdog disabled (XNU handoff WDT stays active)\n"));
+#endif
 #if PAD_PROBE_UFS_FAT
   EFI_EVENT HandoffEvent;
   Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, SaveHandoffLog, NULL, &mPadHandoff, &HandoffEvent);
@@ -2077,7 +2094,7 @@ PadProbeResetEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   RegisterExceptionReset ();
 #endif
 #if PAD_PROBE_HANDOFF_WATCHDOG
-#if PAD_PROBE_HANDOFF_WATCHDOG == 1 || PAD_DISPLAY_HANDOFF
+#if (PAD_PROBE_HANDOFF_WATCHDOG == 1 || PAD_DISPLAY_HANDOFF) && !PAD_MULTIBOOT
   if (ArmWatchdog (PAD_WDT_BARK_MS, PAD_WDT_BITE_MS)) {
     DEBUG ((DEBUG_WARN, "OPD2404-PROBE: watchdog armed in DXE before UFS and kernel loading\n"));
   }

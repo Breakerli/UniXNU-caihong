@@ -107,6 +107,9 @@ APRIORI DXE {
   INF Binaries/caihong/QcomPkg/Drivers/UsbConfigDxe/UsbConfigDxe.inf
 !endif
   INF Binaries/caihong/QcomPkg/Drivers/ButtonsDxe/ButtonsDxe.inf
+!if $(PAD_MULTIBOOT) == 1
+  INF caihongPkg/Drivers/PadButtonsDxe/PadButtonsDxe.inf
+!endif
   INF Binaries/caihong/QcomPkg/Drivers/TsensDxe/TsensDxe.inf
 
 !if $(USE_CUSTOM_DISPLAY_DRIVER) == 1

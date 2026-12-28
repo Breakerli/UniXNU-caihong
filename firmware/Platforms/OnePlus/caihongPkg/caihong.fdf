@@ -128,6 +128,10 @@ READ_LOCK_STATUS   = TRUE
 !if $(PAD_PROBE_RESET) == 1 && $(PAD_RAMDISK_ONLY) == 0
   INF caihongPkg/Drivers/PadProbeResetDxe/PadProbeResetDxe.inf
 !endif
+!if $(PAD_MULTIBOOT) == 1
+  INF caihongPkg/Drivers/PadButtonsDxe/PadButtonsDxe.inf
+  INF caihongPkg/Application/PadAndroidBoot/PadAndroidBoot.inf
+!endif
 !if $(PAD_PROBE_USB_LOG) == 1
   INF caihongPkg/Drivers/PadUsbLogDxe/PadUsbLogDxe.inf
 !endif

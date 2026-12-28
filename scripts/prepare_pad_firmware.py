@@ -26,15 +26,26 @@ def main():
     for directory in ("Platforms", "Resources"):
         shutil.copytree(owned / directory, uefi / directory, dirs_exist_ok=True)
     loader = uefi / "BoardDarwinBoot"
+    if (loader / "DarwinBootPkg").exists():
+        shutil.rmtree(loader / "DarwinBootPkg")
     shutil.copytree(ROOT / "sources/UniXNU/drivers/DarwinBoot/DarwinBootPkg",
-                    loader / "DarwinBootPkg", dirs_exist_ok=True)
-    for patch in ("darwinboot-dxe-console.patch", "darwinboot-opd2404-window.patch", "darwinboot-opd2404-log.patch",
-                  "darwinboot-opd2404-handoff.patch", "darwinboot-opd2404-watchdog.patch",
-                  "darwinboot-opd2404-ram-aperture.patch", "darwinboot-opd2404-display-watchdog.patch"):
-        subprocess.run(["patch", "--batch", "--forward", "-p1", "-i", str(owned / "patches" / patch)],
-                       cwd=loader, check=True)
+                    loader / "DarwinBootPkg")
+    subprocess.run(["patch", "--batch", "--forward", "-p1", "-i",
+                    str(owned / "patches/darwinboot-opd2404-board.patch")],
+                   cwd=loader, check=True)
     shutil.copy2(owned / "Platforms/OnePlus/caihongPkg/Include/PadHandoffWatchdog.h",
                  loader / "DarwinBootPkg/Driver/PadHandoffWatchdog.h")
+    board_unixnu = uefi / "BoardUniXNU/UniXNUPkg/Library/UniXNULib"
+    if board_unixnu.exists():
+        shutil.rmtree(board_unixnu)
+    shutil.copytree(ROOT / "sources/UniXNU/package/UniXNUPkg/Library/UniXNULib", board_unixnu)
+    shutil.copy2(owned / "Platforms/OnePlus/caihongPkg/Library/PadAppleUi/UiApple.c",
+                 board_unixnu / "UiApple.c")
+    shutil.copy2(owned / "Platforms/OnePlus/caihongPkg/Include/PadAppleUiAssets.h",
+                 board_unixnu / "PadAppleUiAssets.h")
+    subprocess.run(["patch", "--batch", "--forward", "-p1", "-i",
+                    str(owned / "patches/unixnulib-apple-theme.patch")],
+                   cwd=board_unixnu, check=True)
     sec = uefi / "Silicon/Silicium/SiliciumPkg/Sec/Sec.c"
     if "gSecEntryArg0" not in sec.read_text():
         # This Mu snapshot checks these files out with CRLF; the published

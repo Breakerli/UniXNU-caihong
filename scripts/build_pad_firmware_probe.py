@@ -450,6 +450,7 @@ def main():
     parser.add_argument('--output', type=Path, help='Output boot image path')
     parser.add_argument('--usb-log', action='store_true', help='Build the private USB log-and-reset firmware')
     parser.add_argument('--ufs-boot', action='store_true', help='Build the firmware carrier for the internal UFS boot partition')
+    parser.add_argument('--multiboot', action='store_true', help='Build the single-slot multi-OS boot menu firmware (PadButtonsDxe + PadAndroidBoot, no menu timeout reset)')
     parser.add_argument('--charger-adsp', action=argparse.BooleanOptionalAction, default=None,
                         help='Start the stock charging ADSP at handoff (default for a regular UFS desktop boot)')
     parser.add_argument('--ufs-entry-trace', nargs='?', const='constructors', choices=UFS_TRACE_STOPS,
@@ -578,6 +579,10 @@ def main():
             build_dir = 'Build/caihongChargerAdspPkg'
             probe_dir /= 'charger-adsp'
             context_firmware['defines']['PAD_CHARGER_ADSP'] = '1'
+        if opts.multiboot:
+            build_dir = 'Build/caihongMultibootPkg'
+            probe_dir /= 'multiboot'
+            context_firmware['defines']['PAD_MULTIBOOT'] = '1'
         context_firmware['defines'].update(PAD_UFS_BOOT='1', PAD_PROBE_OUTPUT=build_dir)
         if opts.ufs_read_check:
             context_firmware['defines']['PAD_PROBE_UFS_READ'] = '1'
