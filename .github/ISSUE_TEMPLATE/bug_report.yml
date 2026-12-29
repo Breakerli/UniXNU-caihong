@@ -1,0 +1,60 @@
+name: 问题反馈（仅限本仓库源码自编译 · OPD2404 16 GiB）
+description: 仅受理基于本仓库源码自行构建并在一加平板 Pro（OPD2404）16 GiB 版本上复现的问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **提交前请务必阅读：**
+        > - 本仓库仅为开发者个人设备的板级适配仓库，目前**仅适配一加平板 Pro（OPD2404）16 GiB 内存版本**。
+        > - 本仓库**不对任何第三方再分发、预编译打包、二次修改或自行拼凑组合的版本**提供保障与排障支持。
+        > - 如您使用的是第三方打包/魔改发行版，请直接联系对应分发方；相关 Issue 将被直接关闭。
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: 提交前确认（全部必选）
+      description: 只有全部符合以下条件的问题才会受理。
+      options:
+        - label: 我的设备是一加平板 Pro（OPD2404）16 GiB 内存版本（非 8 GiB / 12 GiB 或其他机型）
+          required: true
+        - label: 我运行的是直接基于本仓库（breezeczz/UniXNU-caihong）源码自行构建的产物，并非第三方打包、再分发或二次修改版本
+          required: true
+        - label: 我已阅读 README 中的《使用说明与范围声明》，知晓不符合上述条件的 Issue 将被直接关闭
+          required: true
+
+  - type: input
+    id: commit
+    attributes:
+      label: 本仓库源码 Commit SHA 与构建方式
+      description: 请填写本仓库的 `git rev-parse HEAD` 以及本地构建命令/参数（如未从本仓库源码自行编译，请勿提交）。
+      placeholder: "例如：483449b + scripts/build_pad_storage_kernel.py ..."
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 系统与内核信息
+      description: 请提供 `uname -a`、macOS 版本号及物理内存大小（`sysctl hw.memsize hw.pagesize`）。
+      placeholder: "例如：macOS 27.3 (26C62), Darwin 25.5.0, hw.pagesize=16384"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      description: 请简洁说明实际现象、预期表现以及最小可复现步骤。
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 实机日志与诊断信息
+      description: 请贴出对应的 `sysctl` / `ioreg` / 崩溃日志或关键报错片段（禁止仅贴第三方发行版日志）。
+      render: shell
+    validations:
+      required: true
