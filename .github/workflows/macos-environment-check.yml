@@ -41,8 +41,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
-          rustup-init -y --no-modify-path
+          if ! command -v rustup-init >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+          else
+            rustup-init -y --no-modify-path
+          fi
           source "$HOME/.cargo/env"
           rustup toolchain install 1.98.0 --profile minimal --component rust-src
           rustc +1.98.0 -Vv
