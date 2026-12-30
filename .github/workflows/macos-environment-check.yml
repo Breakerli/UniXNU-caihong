@@ -1,0 +1,60 @@
+name: macOS build environment check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  environment:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout selected revision
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d "/Applications/Xcode_26.6.app/Contents/Developer" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.6.app/Contents/Developer"
+          elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+            sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"
+          else
+            echo "No Xcode installation found" >&2
+            exit 1
+          fi
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-path
+          clang --version
+
+      - name: Install build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew update
+          brew install cmake ninja llvm lld mtools dtc glslang rustup
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
+          rustup-init -y --no-modify-path
+          source "$HOME/.cargo/env"
+          rustup toolchain install 1.98.0 --profile minimal --component rust-src
+          rustc +1.98.0 -Vv
+          cargo +1.98.0 -V
+
+      - name: Verify repository revision and required source layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          grep -m1 'v559' README.md
+          for path in scripts/build_pad_storage_kernel.py scripts/build_pad_native_metal_r3.py toolchain/build.py; do
+            test -f "$path"
+          done
+          echo "Environment check passed; device inputs and final build were not run."
