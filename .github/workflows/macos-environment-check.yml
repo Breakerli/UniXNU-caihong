@@ -8,7 +8,9 @@ permissions:
 
 jobs:
   environment:
-    runs-on: macos-15
+    # macos-14 is the stable public-hosted fallback.  macos-15 was repeatedly
+    # rejected before allocation with "job was not acquired" on this repo.
+    runs-on: macos-14
     timeout-minutes: 30
     steps:
       - name: Checkout selected revision
