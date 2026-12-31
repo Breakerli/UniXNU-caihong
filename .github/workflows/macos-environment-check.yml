@@ -34,19 +34,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          brew update
-          brew install cmake ninja llvm lld mtools dtc glslang rustup
+          # macos-15 images already contain Homebrew and Rustup.  Install only
+          # the native tools that are absent so a preinstalled formula does not
+          # turn this environment probe into a failure.
+          for formula in cmake ninja llvm lld mtools dtc glslang; do
+            if ! brew list --formula "$formula" >/dev/null 2>&1; then
+              brew install "$formula"
+            fi
+          done
+          cmake --version
+          ninja --version
+          brew --prefix llvm
+          rustup --version || true
 
       - name: Install Rust toolchain
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v rustup-init >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-          else
+          if command -v rustup >/dev/null 2>&1; then
+            echo "Using preinstalled rustup: $(command -v rustup)"
+          elif command -v rustup-init >/dev/null 2>&1; then
             rustup-init -y --no-modify-path
+          else
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
           fi
-          source "$HOME/.cargo/env"
+          if [ -f "$HOME/.cargo/env" ]; then
+            # shellcheck disable=SC1091
+            source "$HOME/.cargo/env"
+          fi
+          command -v rustup
           rustup toolchain install 1.98.0 --profile minimal --component rust-src
           rustc +1.98.0 -Vv
           cargo +1.98.0 -V
